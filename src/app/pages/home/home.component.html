@@ -1,27 +1,382 @@
-<section
-  class="relative h-screen flex items-center justify-center bg-gray-900 text-white"
-  style="
-    background-image: url('assets/pexels-sound-on-3761123.jpg');
-    background-size: cover;
-    background-position: center;
-  "
->
-  <div class="absolute inset-0 bg-black bg-opacity-60"></div>
+<!-- 🔥 Global Three.js Background (covers entire page) -->
+<app-three-background class="fixed inset-0 w-full h-full -z-10"></app-three-background>
 
-  <div class="relative z-10 text-center px-4">
-    <h1 class="text-4xl md:text-6xl font-extrabold mb-4">
-      Power Up Your World with <span class="text-yellow-400">ElectroCart</span>
+<!-- Hero Section -->
+<section
+  class="snap-section relative h-screen flex items-center justify-center text-white overflow-hidden z-10"
+>
+  <!-- Animated Gradient Overlay -->
+  <div
+    class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/50 to-black/80 z-0"
+  ></div>
+
+  <!-- Foreground Content -->
+  <div class="relative z-10 text-center px-6 animate-fade-up">
+    <h1
+      class="text-4xl md:text-6xl font-extrabold mb-4 gradient-text animate-fade-up animate-delay-1"
+    >
+      Power Up Your World with
+      <span class="text-yellow-400">ElectroCart</span>
     </h1>
-    <p class="text-lg md:text-xl mb-8 max-w-2xl mx-auto">
+    <p
+      class="text-lg md:text-xl mb-8 max-w-2xl mx-auto animate-fade-up animate-delay-2"
+    >
       Discover the latest Phones, Tablets, and Laptops, all in one place.<br />
       Premium quality, unbeatable prices.
     </p>
     <a
       [routerLink]="primaryCta.link"
       routerLinkActive="active"
-      class="px-6 py-3 bg-yellow-500 hover:bg-yellow-600 text-black rounded-lg text-lg font-medium shadow-lg"
+      class="px-8 py-4 bg-yellow-500 hover:bg-yellow-600 text-black rounded-xl text-lg font-bold shadow-lg hover:shadow-yellow-500/50 transform hover:scale-105 transition"
     >
       {{ primaryCta.label }}
     </a>
+  </div>
+
+  <!-- Scroll Hint -->
+  <p
+    class="absolute bottom-6 w-full text-center text-gray-300 text-sm animate-bounce z-10"
+  >
+    ↓ Scroll to explore
+  </p>
+</section>
+
+<!-- Best Sellers -->
+<section
+  class="snap-section relative z-10 py-24 bg-gray-50/80 dark:bg-gray-900/80 backdrop-blur min-h-screen flex flex-col justify-center"
+>
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="flex items-center justify-between mb-12">
+      <div>
+        <h2
+          class="text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight"
+        >
+          Best Sellers
+        </h2>
+        <p class="mt-2 text-gray-600 dark:text-gray-400 text-lg">
+          Community favorites powering everyday performance.
+        </p>
+      </div>
+      <button
+        (click)="goToShop()"
+        class="text-sm font-semibold text-yellow-600 hover:text-yellow-500 flex items-center gap-1"
+      >
+        View All <span class="text-lg">→</span>
+      </button>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="loadingBest" class="grid gap-6 md:grid-cols-3 xl:grid-cols-4">
+      <div
+        *ngFor="let s of [1,2,3,4]"
+        class="animate-pulse rounded-2xl bg-white dark:bg-gray-800 h-96"
+      ></div>
+    </div>
+
+    <!-- Error State -->
+    <div
+      *ngIf="!loadingBest && bestError"
+      class="text-center py-12 text-red-600 dark:text-red-400 font-medium"
+    >
+      {{ bestError }}
+    </div>
+
+    <!-- Product Grid -->
+    <div
+      *ngIf="!loadingBest && !bestError"
+      class="grid gap-10 md:grid-cols-3 xl:grid-cols-4"
+    >
+      <div
+        *ngFor="let p of bestSellers"
+        class="group bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition overflow-hidden flex flex-col cursor-pointer"
+        (click)="onBestSellerAction(p)"
+      >
+        <div class="relative h-64 overflow-hidden">
+          <ng-container *ngIf="p.productImage; else noImg">
+            <img
+              [src]="p.productImage"
+              [alt]="p.title"
+              loading="lazy"
+              class="w-full h-full object-cover group-hover:scale-105 transition"
+            />
+          </ng-container>
+          <ng-template #noImg>
+            <span
+              class="flex items-center justify-center h-full text-gray-600 dark:text-gray-300 text-lg font-semibold"
+              >{{ p.title || 'Product' }}
+            </span>
+          </ng-template>
+          <div
+            class="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center transition"
+          >
+            <button
+              class="px-4 py-2 bg-yellow-500 text-black font-semibold rounded-lg shadow"
+            >
+              Quick View
+            </button>
+          </div>
+          <span
+            class="absolute top-4 right-4 bg-yellow-500 text-black text-xs font-bold px-2 py-1 rounded"
+            >HOT</span
+          >
+        </div>
+        <div class="p-6 flex flex-col flex-1">
+          <h3
+            class="font-semibold text-xl text-gray-900 dark:text-gray-100 mb-2 group-hover:text-yellow-500 transition"
+            [title]="p.title"
+          >
+            {{ p.title }}
+          </h3>
+          <p
+            class="text-sm text-gray-500 dark:text-gray-400 mb-4 leading-relaxed truncate"
+          >
+            {{ p.brand || p.category }}
+          </p>
+          <div class="mt-auto flex items-center justify-between">
+            <span
+              class="text-2xl font-extrabold text-gray-900 dark:text-white"
+              >${{ p.price }}</span
+            >
+            <button
+              type="button"
+              (click)="$event.stopPropagation(); onBestSellerAction(p)"
+              class="text-sm px-5 py-2 bg-yellow-500 hover:bg-yellow-600 text-black font-semibold rounded-lg shadow"
+            >
+              View
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Categories -->
+<section
+  class="snap-section relative z-10 py-28 bg-white/80 dark:bg-gray-950/80 backdrop-blur border-t border-gray-100/50 dark:border-gray-800/50 min-h-screen flex flex-col justify-center"
+>
+  <div class="max-w-7xl mx-auto px-6">
+    <h2
+      class="text-4xl font-extrabold text-gray-900 dark:text-white mb-14 text-center tracking-tight"
+    >
+      Explore Categories
+    </h2>
+    <div class="grid gap-10 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
+      <div
+        *ngFor="let c of ['Phones','Laptops','Tablets','Audio','Gaming','Accessories']"
+        (click)="goToShop(c)"
+        class="group relative rounded-2xl overflow-hidden bg-gradient-to-b from-gray-100 to-white dark:from-gray-800 dark:to-gray-900 p-8 flex flex-col items-center justify-center shadow-lg hover:shadow-2xl hover:-translate-y-1 transition cursor-pointer"
+      >
+        <div
+          class="w-20 h-20 mb-5 rounded-2xl bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center text-gray-900 font-extrabold text-2xl shadow-inner"
+        >
+          {{ c[0] }}
+        </div>
+        <p
+          class="font-semibold text-lg text-gray-800 dark:text-gray-100 group-hover:text-yellow-500 tracking-wide"
+        >
+          {{ c }}
+        </p>
+        <span
+          class="text-xs uppercase tracking-wider text-gray-500 dark:text-gray-400 mt-2"
+          >Shop now →</span
+        >
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- About -->
+<section
+  class="snap-section relative z-10 py-32 bg-gradient-to-b from-gray-900/90 to-black/90 text-gray-200 backdrop-blur min-h-screen flex flex-col justify-center"
+>
+  <div
+    class="max-w-6xl mx-auto px-6 grid gap-12 md:grid-cols-2 items-center"
+  >
+    <div>
+      <h2
+        class="text-4xl md:text-5xl font-extrabold text-white mb-8 leading-tight"
+      >
+        About ElectroCart
+      </h2>
+      <p class="text-gray-300 leading-relaxed mb-6 text-lg">
+        We curate cutting-edge electronics—phones, laptops, audio gear, gaming
+        essentials—backed by trusted sellers and transparent pricing. Our
+        platform empowers customers to shop confidently and sellers to scale
+        efficiently.
+      </p>
+      <p class="text-gray-300 leading-relaxed mb-10 text-lg">
+        With performance-driven search, secure checkout, and responsive support,
+        ElectroCart fuels your digital lifestyle and elevates every upgrade
+        cycle.
+      </p>
+      <button
+        (click)="goToShop()"
+        class="inline-block px-8 py-4 bg-yellow-500 hover:bg-yellow-600 text-black font-semibold rounded-xl shadow-lg text-lg transform hover:scale-105 transition"
+      >
+        Browse Products
+      </button>
+    </div>
+    <div class="relative">
+      <div
+        class="aspect-video rounded-3xl overflow-hidden ring-4 ring-gray-700 shadow-2xl"
+      >
+        <img
+          src="assets/pexels-pixabay-356056.jpg"
+          alt="Electronics"
+          loading="lazy"
+          class="w-full h-full object-cover scale-105 hover:scale-110 transition"
+        />
+      </div>
+      <div
+        class="absolute -bottom-8 -left-8 bg-yellow-500 text-black px-6 py-4 rounded-xl font-bold shadow-2xl text-sm md:text-base"
+      >
+        Trusted • Secure • Fast
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Why Choose Us -->
+<section
+  class="snap-section relative z-10 py-28 bg-gray-50/80 dark:bg-gray-900/80 backdrop-blur min-h-screen flex flex-col justify-center"
+>
+  <div class="max-w-7xl mx-auto px-6">
+    <h2
+      class="text-4xl font-extrabold text-center text-gray-900 dark:text-white mb-20 tracking-tight"
+    >
+      Why Choose ElectroCart?
+    </h2>
+    <div class="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
+      <div
+        class="p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition group hover:-translate-y-1"
+      >
+        <div
+          class="w-14 h-14 mb-5 rounded-xl bg-yellow-500 text-black flex items-center justify-center font-extrabold text-xl"
+        >
+          ✔
+        </div>
+        <h3
+          class="font-semibold text-xl text-gray-900 dark:text-gray-100 mb-3 group-hover:text-yellow-500"
+        >
+          Curated Quality
+        </h3>
+        <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+          Only vetted products—no clutter, just performance and reliability.
+        </p>
+      </div>
+      <div
+        class="p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition group hover:-translate-y-1"
+      >
+        <div
+          class="w-14 h-14 mb-5 rounded-xl bg-yellow-500 text-black flex items-center justify-center font-extrabold text-xl"
+        >
+          🔒
+        </div>
+        <h3
+          class="font-semibold text-xl text-gray-900 dark:text-gray-100 mb-3 group-hover:text-yellow-500"
+        >
+          Secure Checkout
+        </h3>
+        <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+          Encrypted transactions with layered fraud detection and protection.
+        </p>
+      </div>
+      <div
+        class="p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition group hover:-translate-y-1"
+      >
+        <div
+          class="w-14 h-14 mb-5 rounded-xl bg-yellow-500 text-black flex items-center justify-center font-extrabold text-xl"
+        >
+          ⚡
+        </div>
+        <h3
+          class="font-semibold text-xl text-gray-900 dark:text-gray-100 mb-3 group-hover:text-yellow-500"
+        >
+          Fast Fulfillment
+        </h3>
+        <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+          Smart logistics integrations reduce wait times and shipping friction.
+        </p>
+      </div>
+      <div
+        class="p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-lg hover:shadow-2xl transition group hover:-translate-y-1"
+      >
+        <div
+          class="w-14 h-14 mb-5 rounded-xl bg-yellow-500 text-black flex items-center justify-center font-extrabold text-xl"
+        >
+          📊
+        </div>
+        <h3
+          class="font-semibold text-xl text-gray-900 dark:text-gray-100 mb-3 group-hover:text-yellow-500"
+        >
+          Seller Empowerment
+        </h3>
+        <p class="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+          Insightful dashboards & metrics to accelerate marketplace growth.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Newsletter -->
+<section
+  class="snap-section relative z-10 py-32 bg-gray-900/90 text-gray-100 overflow-hidden backdrop-blur min-h-screen flex flex-col justify-center"
+>
+  <div
+    class="absolute inset-0 opacity-10 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.3),transparent_60%)]"
+  ></div>
+  <div class="max-w-3xl mx-auto text-center px-6 relative">
+    <h2 class="text-4xl md:text-5xl font-extrabold mb-8 leading-tight">
+      Stay Ahead with Product Drops
+    </h2>
+    <p class="text-gray-300 mb-10 text-lg">
+      Join our insider list and get early access to new releases, exclusive
+      bundle deals, and deep-dive technology insights.
+    </p>
+    <form class="flex flex-col sm:flex-row gap-5 justify-center">
+      <input
+        type="email"
+        placeholder="you@example.com"
+        class="flex-1 px-5 py-4 rounded-xl bg-gray-800 border border-gray-700 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-500"
+      />
+      <button
+        type="button"
+        class="px-8 py-4 bg-yellow-500 hover:bg-yellow-600 text-black font-semibold rounded-xl shadow-lg transform hover:scale-105 transition"
+      >
+        Subscribe
+      </button>
+    </form>
+    <p class="text-xs text-gray-500 mt-6 flex items-center justify-center gap-2">
+      <span>🔒</span> We respect your inbox. Unsubscribe anytime.
+    </p>
+  </div>
+</section>
+
+<!-- Final CTA -->
+<section
+  class="snap-section relative z-10 py-28 bg-gradient-to-r from-yellow-400/90 to-yellow-600/90 text-black backdrop-blur min-h-screen flex flex-col justify-center"
+>
+  <div
+    class="max-w-6xl mx-auto px-8 flex flex-col md:flex-row items-center justify-between gap-12"
+  >
+    <div class="max-w-xl">
+      <h2
+        class="text-4xl md:text-5xl font-extrabold leading-tight mb-6 animate-fade-up"
+      >
+        Ready to elevate your tech setup?
+      </h2>
+      <p class="text-lg font-medium text-yellow-900/80">
+        Discover performance gear, future-proof upgrades, and exclusive
+        marketplace advantages—curated for enthusiasts and professionals.
+      </p>
+    </div>
+    <button
+      (click)="goToShop()"
+      class="px-10 py-5 bg-black text-yellow-400 hover:bg-gray-900 rounded-xl font-bold shadow-xl text-lg border-2 border-transparent hover:border-yellow-400 transform hover:scale-105 transition"
+    >
+      Start Shopping →
+    </button>
   </div>
 </section>
