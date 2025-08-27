@@ -21,10 +21,14 @@ export class authGuard implements CanActivate {
     }
 
     const allowedRoles = route.data['roles'] as Array<string>;
-    if (allowedRoles && !allowedRoles.includes(user.role)) {
-      // Role not allowed, redirect to home
-      this.router.navigate(['/home']);
-      return false;
+    if (allowedRoles) {
+      const userRole = (user.role || '').toLowerCase();
+      const ok = allowedRoles.some(r => r.toLowerCase() === userRole);
+      if (!ok) {
+        // Role not allowed, redirect to home
+        this.router.navigate(['/home']);
+        return false;
+      }
     }
 
     return true;

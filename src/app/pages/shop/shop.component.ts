@@ -28,27 +28,45 @@ export class ShopComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.inventoryService.getInventory().subscribe({
-      next: (data) => {
-        this.products = data;
-        this.filteredProducts = data;
-        this.extractCategories();
-        // pick up initial query param
-        const qp = this.route.snapshot.queryParamMap.get('q');
-        if (qp) {
-          this.searchTerm = qp;
-        }
-        this.applyFilters();
-        // subscribe to query param changes (if user searches again)
-        this.route.queryParamMap.subscribe((map) => {
-          const term = map.get('q') || '';
-          if (term !== this.searchTerm) {
-            this.searchTerm = term;
-            this.applyFilters();
+    const load = () => {
+      this.inventoryService.getAllProducts().subscribe({
+        next: (data) => this.afterLoad(data),
+        error: (err) => {
+          if (err.status === 403) {
+            // Fallback to public endpoint
+            this.inventoryService.getPublicProducts().subscribe({
+              next: (data) => {
+                this.toast.info('Using public product list');
+                this.afterLoad(data);
+              },
+              error: (e2) => {
+                console.error('Public products load failed', e2);
+                this.toast.error('Unable to load products');
+              }
+            });
+          } else {
+            console.error(err);
+            this.toast.error('Unable to load products');
           }
-        });
-      },
-      error: (err) => console.error(err),
+        }
+      });
+    };
+    load();
+  }
+
+  private afterLoad(data: any[]) {
+    this.products = data;
+    this.filteredProducts = data;
+    this.extractCategories();
+    const qp = this.route.snapshot.queryParamMap.get('q');
+    if (qp) this.searchTerm = qp;
+    this.applyFilters();
+    this.route.queryParamMap.subscribe((map) => {
+      const term = map.get('q') || '';
+      if (term !== this.searchTerm) {
+        this.searchTerm = term;
+        this.applyFilters();
+      }
     });
   }
 

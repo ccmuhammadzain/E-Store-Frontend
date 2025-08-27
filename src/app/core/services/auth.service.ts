@@ -23,6 +23,19 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/login`, user);
   }
 
+  // Convenience handler to persist login response shape { token, role, id }
+  handleLoginResponse(resp: any) {
+    if (!resp) return;
+    if (resp.token) this.saveToken(resp.token);
+    // Store composite user object (keep role casing)
+    const storedUser = {
+      id: resp.id ?? resp.userId ?? resp.Id,
+      role: resp.role || resp.Role,
+      username: resp.username || resp.userName || resp.UserName || '',
+    };
+    this.saveUser(storedUser);
+  }
+
   // ----------------------
   // STORAGE HANDLERS
   // ----------------------
