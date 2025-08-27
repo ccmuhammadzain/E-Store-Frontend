@@ -110,6 +110,7 @@
             <th class="px-4 py-2 border-b text-left">Product</th>
             <th class="px-4 py-2 border-b text-left">Category</th>
             <th class="px-4 py-2 border-b text-left">Brand</th>
+            <th *ngIf="user && (user.role==='Admin' || user.role==='SuperAdmin')" class="px-4 py-2 border-b text-left">Owner</th>
             <th class="px-4 py-2 border-b text-right">Price</th>
             <th class="px-4 py-2 border-b text-right">Stock</th>
             <th class="px-4 py-2 border-b text-center">Actions</th>
@@ -124,6 +125,9 @@
             <td class="px-4 py-2 border-b">{{ p.title }}</td>
             <td class="px-4 py-2 border-b">{{ p.category }}</td>
             <td class="px-4 py-2 border-b">{{ p.brand || '-' }}</td>
+            <td *ngIf="user && (user.role==='Admin' || user.role==='SuperAdmin')" class="px-4 py-2 border-b text-sm text-gray-600">
+              {{ p.ownerUsername || p.ownerId || '—' }}
+            </td>
             <td class="px-4 py-2 border-b text-right">{{ p.price }}</td>
             <td class="px-4 py-2 border-b text-right">{{ p.stock }}</td>
             <td class="px-4 py-2 border-b text-center">
@@ -137,7 +141,7 @@
                 </button>
                 <button
                   class="px-3 py-1 bg-red-500 text-white rounded text-sm hover:bg-red-600 ml-2"
-                  (click)="deleteProduct(p.id)"
+                  (click)="p.id && deleteProduct(p.id)"
                 >
                   Delete
                 </button>
@@ -167,8 +171,9 @@
     >
       <div class="flex items-center gap-3">
         <div class="text-sm font-semibold text-gray-500">#{{ i + 1 }}</div>
-        <div class="flex-1 font-bold text-gray-800 line-clamp-1">{{ p.title }}</div>
-        <span class="text-xs bg-gray-100 px-2 py-1 rounded">{{ p.category }}</span>
+  <div class="flex-1 font-bold text-gray-800 line-clamp-1">{{ p.title }}</div>
+  <span class="text-xs bg-gray-100 px-2 py-1 rounded">{{ p.category }}</span>
+  <span *ngIf="user && (user.role==='Admin' || user.role==='SuperAdmin')" class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-1 rounded">{{ p.ownerUsername || p.ownerId || '—' }}</span>
       </div>
       <div class="flex gap-4">
         <img [src]="p.productImage" alt="Product" class="w-24 h-24 object-cover rounded border" />
@@ -198,7 +203,7 @@
           </button>
           <button
             class="flex-1 min-w-[110px] px-3 py-2 bg-red-500 text-white rounded text-sm hover:bg-red-600"
-            (click)="deleteProduct(p.id)"
+            (click)="p.id && deleteProduct(p.id)"
           >
             Delete
           </button>
