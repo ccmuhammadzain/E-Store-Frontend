@@ -1,0 +1,43 @@
+/* Scroll snap for full-screen sections */
+body, :host { scroll-behavior: smooth; }
+
+:host ::ng-deep main.home-scroll {
+	scroll-snap-type: y mandatory;
+}
+
+.snap-section { scroll-snap-align: start; }
+
+/* Fade / slide animations */
+@keyframes fadeUp {
+	0% { opacity: 0; transform: translateY(40px); }
+	100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+	0% { opacity: 0; transform: scale(.9); }
+	100% { opacity: 1; transform: scale(1); }
+}
+
+.animate-fade-up { animation: fadeUp .9s cubic-bezier(.16,.8,.3,1) forwards; opacity: 0; }
+.animate-delay-1 { animation-delay: .15s; }
+.animate-delay-2 { animation-delay: .3s; }
+.animate-delay-3 { animation-delay: .45s; }
+.animate-delay-4 { animation-delay: .6s; }
+.animate-scale-in { animation: scaleIn .6s ease-out forwards; opacity: 0; }
+
+/* Parallax overlay subtle movement */
+.parallax-bg { background-attachment: fixed; }
+
+/* Hover lift utility (augmenting Tailwind classes) */
+.hover-lift { transition: transform .4s, box-shadow .4s; }
+.hover-lift:hover { transform: translateY(-6px); box-shadow: 0 12px 32px -8px rgba(0,0,0,.3); }
+
+/* Gradient text utility */
+.gradient-text { background: linear-gradient(90deg,#fbbf24,#f59e0b,#fbbf24); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+/* Glass panel utility */
+.glass { background: rgba(255,255,255,.08); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,.15); }
+
+/* Newsletter input focus ring override */
+input:focus-visible { outline: none; }
+
