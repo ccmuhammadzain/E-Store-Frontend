@@ -25,6 +25,7 @@ export class InventoryService {
       productImage: p.productImage ?? p.ProductImage,
       ownerId: p.ownerId ?? p.OwnerId,
       ownerUsername: p.ownerUsername ?? p.OwnerUsername,
+  ownerLevel: p.ownerLevel ?? p.OwnerLevel,
       createdAt: p.createdAt ?? p.CreatedAt,
       updatedAt: p.updatedAt ?? p.UpdatedAt,
     } as ProductDto;
@@ -48,12 +49,23 @@ export class InventoryService {
   getAllProducts(): Observable<ProductDto[]> { return this.getPublicProducts(); }
   getInventory(): Observable<ProductDto[]> { return this.getPublicProducts(); }
 
-  // ---------- Authenticated inventory (Seller => own, Admin/SuperAdmin => all) ----------
+  // ---------- Authenticated inventory ----------
+  // /mine now returns ONLY the caller's products for Admin/Seller; SuperAdmin may still use /all for global view.
   getInventoryProducts(): Observable<ProductDto[]> {
     return this.http.get<any[]>(`${this.apiUrl}/mine`).pipe(
       map(arr => this.mapArray(arr)),
       catchError(err => {
         console.error('[Products] inventory load failed', err);
+        return throwError(() => err);
+      })
+    );
+  }
+  // SuperAdmin-only global list (backend guarded)
+  getAllAdminProducts(): Observable<ProductDto[]> {
+    return this.http.get<any[]>(`${this.apiUrl}/all`).pipe(
+      map(arr => this.mapArray(arr)),
+      catchError(err => {
+        console.error('[Products] global admin load failed', err);
         return throwError(() => err);
       })
     );
@@ -80,6 +92,17 @@ export class InventoryService {
   deleteProduct(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
+
+  // ---------- Single product (detail) ----------
+  getProduct(id: number): Observable<ProductDto> {
+    return this.http.get<any>(`${this.apiUrl}/${id}`).pipe(
+      map(r => this.mapProduct(r)),
+      catchError(err => {
+        // propagate for caller to decide (403/404 expected for restricted access)
+        return throwError(() => err);
+      })
+    );
+  }
 }
 
 export interface ProductDto {
@@ -92,6 +115,7 @@ export interface ProductDto {
   productImage?: string;
   ownerId: number;
   ownerUsername: string;
+  ownerLevel?: number;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -33,15 +33,28 @@ export class InventoryComponent implements OnInit {
   ngOnInit(): void {
     this.user = this.authService.getUser(); // ✅ Get logged-in user
     this.getProducts();
-
-    // Nothing to load; service keeps state
+    // React to future role/user changes (basic) - could subscribe to user$ if BehaviorSubject
+    // (Lightweight: clear list on login role change)
+    this.authService.user$.subscribe(u => {
+      const newRole = u?.role;
+      const oldRole = this.user?.role;
+      if (newRole !== oldRole) {
+        this.products = [];
+        this.user = u;
+        this.getProducts();
+      }
+    });
   }
 
   // ✅ Load products (Admin/Seller => /mine, SuperAdmin => all)
   getProducts(): void {
     this.loading = true;
-  const useMine = !this.authService.isSuperAdmin() && (this.authService.isAdmin() || this.authService.isSeller());
-  const obs = useMine ? this.inventoryService.getInventoryProducts() : this.inventoryService.getPublicProducts();
+  const superAdmin = this.authService.isSuperAdmin();
+  const isAdminOrSeller = (this.authService.isAdmin() || this.authService.isSeller()) && !superAdmin;
+  let obs;
+  if (superAdmin) obs = this.inventoryService.getAllAdminProducts();
+  else if (isAdminOrSeller) obs = this.inventoryService.getInventoryProducts();
+  else obs = this.inventoryService.getPublicProducts();
     obs.subscribe({
       next: (data) => {
         this.products = (data as Product[]) || [];
@@ -54,6 +67,11 @@ export class InventoryComponent implements OnInit {
         this.loading = false;
       },
     });
+  }
+
+  // Helper for template banner
+  isScopedView(): boolean {
+    return !this.authService.isSuperAdmin() && (this.authService.isAdmin() || this.authService.isSeller());
   }
 
   // ✅ Open Add form (Admin only)
@@ -75,7 +93,11 @@ export class InventoryComponent implements OnInit {
   // ✅ Open Edit form (Admin only)
   openEditForm(product: any): void {
     if (!this.canManage()) return;
-
+    // Guard: ensure product is owned if not SuperAdmin
+    if (!this.authService.isSuperAdmin() && product.ownerId && this.user?.id && product.ownerId !== this.user.id) {
+      this.toast.warning('You can only edit your own product');
+      return;
+    }
     this.currentProduct = { ...product };
     this.isEdit = true;
     this.showForm = true;
@@ -147,8 +169,9 @@ export class InventoryComponent implements OnInit {
       error: (err) => {
         console.error('Error deleting product:', err);
         this.products = snapshot; // rollback
-        if (err?.status === 403) this.toast.warning('Not permitted to delete this product');
-        else this.toast.error('Delete failed');
+  if (err?.status === 403) this.toast.warning('You cannot delete another admin\'s product');
+  else if (err?.status === 404) this.toast.warning('Product not found (may belong to another admin)');
+  else this.toast.error('Delete failed');
         this.deletingIds.delete(id);
       },
     });

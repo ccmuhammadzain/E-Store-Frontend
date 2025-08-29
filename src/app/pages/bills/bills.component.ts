@@ -10,6 +10,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { InventoryService } from '../../core/services/product.service';
 
 @Component({
   selector: 'app-bills',
@@ -32,7 +33,8 @@ export class BillsComponent implements OnInit {
     private billService: BillService,
     private router: Router,
     private authService: AuthService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private inventory: InventoryService
   ) {}
 
   ngOnInit(): void {
@@ -56,6 +58,7 @@ export class BillsComponent implements OnInit {
     this.billService.getBills().subscribe({
       next: (data) => {
         this.bills = this.filterForUser(data);
+  this.hydrateMissingProductDetails(this.bills);
         this.cdr.markForCheck();
       },
       error: (err) => {
@@ -75,6 +78,37 @@ export class BillsComponent implements OnInit {
       return all.filter((b) => b.userId === this.currentUser.id);
     }
     return all;
+  }
+
+  // Attempt to hydrate missing product titles for admin/superadmin visibility if backend omitted nested product details
+  private hydrateMissingProductDetails(bills: BillDto[]) {
+    const privileged = this.currentUser && (this.currentUser.role === 'Admin' || this.currentUser.role === 'SuperAdmin' || this.currentUser.role === 'Seller');
+    if (!privileged) return;
+    const missingIds = new Set<number>();
+    for (const b of bills) {
+      for (const item of b.billItems) {
+        if (!item.product?.title) missingIds.add(item.productId);
+      }
+    }
+    if (missingIds.size === 0) return;
+    // Sequential fetch to keep it simple & avoid spamming server (could batch with backend change later)
+    missingIds.forEach(id => {
+      this.inventory.getProduct(id).subscribe({
+        next: prod => {
+          for (const b of bills) {
+            for (const it of b.billItems) {
+              if (it.productId === prod.id) {
+                it.product = it.product || { id: prod.id };
+                it.product.title = prod.title;
+                it.product.price = prod.price;
+              }
+            }
+          }
+          this.cdr.markForCheck();
+        },
+        error: () => { /* ignore 404/403 */ }
+      });
+    });
   }
 
   // Retry logic removed: server now returns hydrated bill in create response and list fetch is immediate.

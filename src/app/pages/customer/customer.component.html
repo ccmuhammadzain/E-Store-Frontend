@@ -19,10 +19,10 @@
     No customers found.
   </div>
 
-  <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+  <div class="columns-1 md:columns-2 xl:columns-3 gap-4 [column-fill:_balance]"><!-- masonry style to avoid equal-height stretching -->
     <div
       *ngFor="let c of filteredCustomers"
-      class="bg-white shadow rounded-lg border border-gray-200 overflow-hidden"
+      class="mb-4 break-inside-avoid bg-white shadow rounded-lg border border-gray-200 overflow-hidden"
     >
       <button
         (click)="selectCustomer(c)"
@@ -68,7 +68,7 @@
       </button>
       <div
         *ngIf="selectedUserId === c.userId"
-        class="border-t border-gray-200 bg-gray-50 p-3 text-xs"
+        class="border-t border-gray-200 bg-gray-50 p-3 text-xs space-y-4 transition-all duration-300 ease-in-out"
       >
         <p *ngIf="c.addressLine1" class="mb-2">Address: {{ c.addressLine1 }}</p>
         <table class="w-full text-[11px]">
@@ -84,7 +84,7 @@
           <tbody>
             <tr *ngFor="let b of c.bills" class="border-t border-gray-100 hover:bg-white">
               <td class="py-1">#{{ b.id }}</td>
-              <td class="py-1 text-right">${{ b.totalAmount | number: '1.0-0' }}</td>
+              <td class="py-1 text-right">{{ b.totalAmount | currency }}</td>
               <td class="py-1">
                 <span [ngClass]="statusClass(b)" class="px-2 py-0.5 rounded font-medium">{{
                   normalizeStatus(b.status)
@@ -97,6 +97,45 @@
             </tr>
           </tbody>
         </table>
+        <div class="space-y-3">
+          <div *ngFor="let b of c.bills" class="border rounded bg-white">
+            <div class="bg-gray-100 px-2 py-1 flex justify-between items-center">
+              <div class="text-[11px] font-medium">
+                Bill #{{ b.id }} • {{ b.billItems.length }} items • {{ b.totalAmount | currency }}
+              </div>
+              <div>
+                <span [ngClass]="statusClass(b)" class="px-2 py-0.5 rounded text-[10px] font-medium">
+                  {{ normalizeStatus(b.status) }}
+                </span>
+              </div>
+            </div>
+            <table class="w-full text-[11px]" *ngIf="b.billItems.length">
+              <thead>
+                <tr class="border-b bg-gray-50">
+                  <th class="text-left py-1 px-2">Product</th>
+                  <th class="text-right py-1 px-2">Qty</th>
+                  <th class="text-right py-1 px-2">Unit</th>
+                  <th class="text-right py-1 px-2">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let it of b.billItems" class="border-t hover:bg-gray-50">
+                  <td class="py-1 px-2">
+                    <ng-container *ngIf="it.product?.title; else loadingTitle">{{ it.product!.title }}</ng-container>
+                    <ng-template #loadingTitle>
+                      <span class="text-gray-400 italic">Loading...</span>
+                    </ng-template>
+                  </td>
+                  <td class="py-1 px-2 text-right">{{ it.quantity }}</td>
+                  <td class="py-1 px-2 text-right">{{ (it.product?.price || it.price || 0) | currency }}</td>
+                  <td class="py-1 px-2 text-right font-medium">
+                    {{ ((it.product?.price || it.price || 0) * it.quantity) | currency }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </div>
