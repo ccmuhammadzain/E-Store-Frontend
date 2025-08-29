@@ -18,6 +18,11 @@ export class AdminPanelComponent implements OnInit {
   admins = signal<(AdminUserDto & { metrics?: any })[]>([]);
   expanded = signal<Set<number>>(new Set());
   metricsMissing = signal(false);
+  actionBusy = signal<Set<number>>(new Set());
+  private confirmMap = new Map<string, number>();
+  confirmKeys = signal<Set<string>>(new Set());
+  private confirmWindowMs = 5000;
+  activeFilter = signal<'all' | 'active' | 'inactive'>('all');
 
   // Aggregates
   hasMetrics = computed(() => this.admins().some(a => !!a.metrics));
@@ -93,12 +98,82 @@ export class AdminPanelComponent implements OnInit {
 
   filtered = computed(() => {
     const term = this.search().trim().toLowerCase();
-    if (!term) return this.admins();
-    return this.admins().filter(a => [a.username, a.email, a.role].some(v => v?.toLowerCase().includes(term)));
+    let list = this.admins();
+    if (this.activeFilter() === 'active') list = list.filter(a => a.isActive !== false);
+    else if (this.activeFilter() === 'inactive') list = list.filter(a => a.isActive === false);
+    if (!term) return list;
+    return list.filter(a => [a.username, a.email, a.role].some(v => v?.toLowerCase().includes(term)));
   });
 
-  // Placeholder actions
-  deactivate(a: AdminUserDto) { this.toast.info('Deactivate not implemented'); }
-  promote(a: AdminUserDto) { this.toast.info('Promote not implemented'); }
-  resetPassword(a: AdminUserDto) { this.toast.info('Reset password not implemented'); }
+  private markBusy(id: number, add: boolean) {
+    const set = new Set(this.actionBusy().values());
+    add ? set.add(id) : set.delete(id);
+    this.actionBusy.set(set);
+  }
+
+  private confirm(key: string, message: string): boolean {
+    const now = Date.now();
+    const existing = this.confirmMap.get(key);
+    if (existing && now - existing < this.confirmWindowMs) {
+      this.confirmMap.delete(key);
+      const clone = new Set(this.confirmKeys().values());
+      clone.delete(key); this.confirmKeys.set(clone);
+      return true;
+    }
+    this.confirmMap.set(key, now);
+    this.toast.warning(message + ' (click again to confirm)');
+    const clone = new Set(this.confirmKeys().values()); clone.add(key); this.confirmKeys.set(clone);
+    setTimeout(() => {
+      const t = this.confirmMap.get(key);
+      if (t && Date.now() - t >= this.confirmWindowMs) {
+        this.confirmMap.delete(key);
+        const c2 = new Set(this.confirmKeys().values());
+        if (c2.delete(key)) this.confirmKeys.set(c2);
+      }
+    }, this.confirmWindowMs + 200);
+    return false;
+  }
+
+  isConfirm(prefix: string, id: number) { return this.confirmKeys().has(`${prefix}_${id}`); }
+
+  deactivate(a: AdminUserDto) {
+    if (a.isActive === false) return; // already inactive
+    if (!this.confirm(`deact_${a.id}`, `Deactivate ${a.username}?`)) return;
+    this.markBusy(a.id, true);
+    this.adminService.deactivateUser(a.id).subscribe({
+      next: () => {
+        this.admins.set(this.admins().map(x => x.id === a.id ? { ...x, isActive: false, deactivatedAt: new Date().toISOString() } : x));
+        this.toast.success(`${a.username} deactivated`);
+        this.markBusy(a.id, false);
+      },
+      error: err => {
+        console.error(err);
+        this.toast.error('Deactivate failed');
+        this.markBusy(a.id, false);
+      }
+    });
+  }
+
+  activate(a: AdminUserDto) {
+    if (a.isActive !== false) return; // already active
+    if (!this.confirm(`act_${a.id}`, `Activate ${a.username}?`)) return;
+    this.markBusy(a.id, true);
+    this.adminService.activateUser(a.id).subscribe({
+      next: () => {
+        this.admins.set(this.admins().map(x => x.id === a.id ? { ...x, isActive: true, deactivatedAt: undefined } : x));
+        this.toast.success(`${a.username} activated`);
+        this.markBusy(a.id, false);
+      },
+      error: err => {
+        console.error(err);
+        this.toast.error('Activation failed');
+        this.markBusy(a.id, false);
+      }
+    });
+  }
+
+  promote(a: AdminUserDto) { this.toast.info('Promote coming soon'); }
+  resetPassword(a: AdminUserDto) { this.toast.info('Reset password coming soon'); }
+
+  setFilter(f: 'all' | 'active' | 'inactive') { this.activeFilter.set(f); }
 }
