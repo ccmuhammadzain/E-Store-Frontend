@@ -10,6 +10,7 @@ export interface AdminUserDto {
   email?: string;
   createdAt?: string;
   isActive?: boolean;
+  deactivatedAt?: string;
 }
 
 export interface SellerOrderMetricDto {
@@ -80,5 +81,13 @@ export class AdminService {
         }))
       }))
     );
+  }
+
+  // --- Activation / Deactivation management ---
+  deactivateUser(id: number): Observable<void> {
+    return this.http.post<void>(`${this.base}/api/Users/${id}/deactivate`, {});
+  }
+  activateUser(id: number): Observable<void> {
+    return this.http.post<void>(`${this.base}/api/Users/${id}/activate`, {});
   }
 }

@@ -1,17 +1,20 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { AuthService } from '../../core/services/auth.service';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-login',
-  imports: [FormsModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
 })
 export class LoginComponent {
-  user = { username: '', passwordHash: '' };
+  username = '';
+  password = '';
   message = '';
+  submitting = signal(false);
 
   constructor(
     private authService: AuthService,
@@ -19,19 +22,24 @@ export class LoginComponent {
   ) {}
 
   onLogin() {
-    this.authService.login(this.user).subscribe({
-      next: (res: any) => {
-        this.authService.saveToken(res.token);
-        this.authService.saveUser(res); // ✅ Save user info (including role)
-
-        // ✅ Navigate based on role
-        if (res.role === 'Admin') {
-          this.router.navigate(['/home']);
-        } else {
-          this.router.navigate(['/home']);
-        }
+    this.message = '';
+    const u = this.username.trim();
+    if (!u || !this.password) {
+      this.message = 'Username and password are required.';
+      return;
+    }
+    if (this.submitting()) return;
+    this.submitting.set(true);
+    this.authService.login(u, this.password).subscribe({
+      next: (res) => {
+        // Already persisted in service handleLoginResponse inside login()
+        this.router.navigate(['/home']);
+        this.submitting.set(false);
       },
-      error: (err) => (this.message = err.error),
+      error: (err: Error) => {
+        this.message = err.message || 'Login failed.';
+        this.submitting.set(false);
+      }
     });
   }
 }

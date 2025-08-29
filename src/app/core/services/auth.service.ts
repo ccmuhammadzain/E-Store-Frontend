@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, BehaviorSubject } from 'rxjs';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, BehaviorSubject, throwError } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 
 @Injectable({
   providedIn: 'root',
@@ -19,8 +20,38 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/signup`, user, { responseType: 'text' });
   }
 
-  login(user: any): Observable<any> {
-    return this.http.post(`${this.apiUrl}/login`, user);
+  /**
+   * Login with explicit username/password only (backend expects { username, password }).
+   * Provides rich error mapping for 400 (malformed) and 401 (invalid / deactivated).
+   */
+  login(username: string, password: string): Observable<{ token: string; role: string; id: number }> {
+    const body = { username: (username || '').trim(), password: password ?? '' };
+    return this.http.post<any>(`${this.apiUrl}/login`, body, { headers: { 'Content-Type': 'application/json' } }).pipe(
+      map(resp => {
+        this.handleLoginResponse(resp);
+        return { token: resp.token, role: resp.role, id: resp.id ?? resp.userId ?? resp.Id };
+      }),
+      catchError((err: HttpErrorResponse) => {
+        const ct = err.headers?.get('content-type') || '';
+        if (err.status === 400) {
+          // ProblemDetails or generic malformed
+            return throwError(() => new Error('Malformed login request.'));
+        }
+        if (err.status === 401) {
+          let msg = 'Invalid username or password.';
+          // Try to read textual body (may contain deactivated phrase)
+          if (typeof err.error === 'string') {
+            const lower = err.error.toLowerCase();
+            if (lower.includes('deactivated')) msg = 'Account deactivated. Contact an administrator.';
+          } else if (err.error && typeof err.error === 'object') {
+            const jsonStr = JSON.stringify(err.error).toLowerCase();
+            if (jsonStr.includes('deactivated')) msg = 'Account deactivated. Contact an administrator.';
+          }
+          return throwError(() => new Error(msg));
+        }
+        return throwError(() => new Error(`Login failed (${err.status})`));
+      })
+    );
   }
 
   // Convenience handler to persist login response shape { token, role, id }
