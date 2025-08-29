@@ -11,6 +11,7 @@ export interface AdminUserDto {
   createdAt?: string;
   isActive?: boolean;
   deactivatedAt?: string;
+  level?: number;
 }
 
 export interface SellerOrderMetricDto {
@@ -89,5 +90,13 @@ export class AdminService {
   }
   activateUser(id: number): Observable<void> {
     return this.http.post<void>(`${this.base}/api/Users/${id}/activate`, {});
+  }
+
+  // --- Level management ---
+  promoteUser(id: number): Observable<{ id: number; level: number }> {
+    return this.http.post<{ id: number; level: number }>(`${this.base}/api/Users/${id}/promote`, {});
+  }
+  demoteUser(id: number): Observable<{ id: number; level: number }> {
+    return this.http.post<{ id: number; level: number }>(`${this.base}/api/Users/${id}/demote`, {});
   }
 }

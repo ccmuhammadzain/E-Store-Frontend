@@ -1,6 +1,8 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BillService, BillDto } from '../../core/services/bill.service';
+import { InventoryService } from '../../core/services/product.service';
+import { AuthService } from '../../core/services/auth.service';
 import { FormsModule } from '@angular/forms';
 
 @Component({
@@ -31,7 +33,11 @@ export class CustomerComponent implements OnInit {
   selectedUserId?: number;
   search = '';
 
-  constructor(private billService: BillService) {}
+  constructor(
+    private billService: BillService,
+    private inventory: InventoryService,
+    private auth: AuthService
+  ) {}
 
   ngOnInit(): void {
     this.fetch();
@@ -43,6 +49,7 @@ export class CustomerComponent implements OnInit {
       next: (data) => {
         this.bills = data;
         this.buildCustomers();
+  this.hydrateMissingProductDetails();
         this.loading = false;
       },
       error: (err) => {
@@ -100,6 +107,37 @@ export class CustomerComponent implements OnInit {
         };
       })
       .sort((a, b) => b.totalSpent - a.totalSpent);
+  }
+
+  private hydrateMissingProductDetails() {
+    const role = this.auth.getRole()?.toLowerCase();
+    const privileged = role === 'admin' || role === 'superadmin' || role === 'seller';
+    if (!privileged) return;
+    const missing = new Set<number>();
+    for (const b of this.bills) {
+      for (const it of b.billItems || []) {
+        if (!it.product?.title) missing.add(it.productId);
+      }
+    }
+    if (missing.size === 0) return;
+    missing.forEach(id => {
+      this.inventory.getProduct(id).subscribe({
+        next: prod => {
+          for (const c of this.customers) {
+            for (const b of c.bills) {
+              for (const it of b.billItems) {
+                if (it.productId === prod.id) {
+                  it.product = it.product || { id: prod.id };
+                  it.product.title = prod.title;
+                  it.product.price = prod.price;
+                }
+              }
+            }
+          }
+        },
+        error: () => { /* ignore 404/403 */ }
+      });
+    });
   }
 
   get filteredCustomers() {

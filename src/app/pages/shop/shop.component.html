@@ -65,6 +65,10 @@
       <div class="p-4">
         <h3 class="text-lg font-semibold text-gray-800">{{ p.title }}</h3>
         <p class="text-gray-500 text-sm">{{ p.category }} | {{ p.brand || '-' }}</p>
+        <div *ngIf="p.ownerUsername || p.ownerId" class="mt-1 flex items-center flex-wrap gap-2 text-xs">
+          <span class="px-2 py-0.5 rounded bg-indigo-600 text-white">{{ p.ownerUsername || ('Owner #' + p.ownerId) }}</span>
+          <span *ngIf="p.ownerLevel" class="px-2 py-0.5 rounded bg-gradient-to-r from-yellow-500 to-amber-600 text-white font-medium">Lvl {{ p.ownerLevel }}</span>
+        </div>
         <p class="text-green-600 font-bold mt-2 text-lg">Price: ${{ p.price }}</p>
         <p class="text-gray-600 mt-1 text-sm">Stock: {{ p.stock }}</p>
 

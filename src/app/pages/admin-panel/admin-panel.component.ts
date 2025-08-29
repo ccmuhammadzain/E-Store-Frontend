@@ -172,7 +172,40 @@ export class AdminPanelComponent implements OnInit {
     });
   }
 
-  promote(a: AdminUserDto) { this.toast.info('Promote coming soon'); }
+  promote(a: AdminUserDto) {
+    if (this.actionBusy().has(a.id)) return;
+    this.markBusy(a.id, true);
+    this.adminService.promoteUser(a.id).subscribe({
+      next: res => {
+        this.admins.set(this.admins().map(x => x.id === a.id ? { ...x, level: res.level } : x));
+        this.toast.success(`${a.username} promoted to level ${res.level}`);
+        this.markBusy(a.id, false);
+      },
+      error: err => {
+        console.error(err);
+        this.toast.error('Promote failed');
+        this.markBusy(a.id, false);
+      }
+    });
+  }
+
+  demote(a: AdminUserDto) {
+    if (this.actionBusy().has(a.id) || (a.level ?? 1) <= 1) return;
+    this.markBusy(a.id, true);
+    this.adminService.demoteUser(a.id).subscribe({
+      next: res => {
+        this.admins.set(this.admins().map(x => x.id === a.id ? { ...x, level: res.level } : x));
+        this.toast.success(`${a.username} demoted to level ${res.level}`);
+        this.markBusy(a.id, false);
+      },
+      error: err => {
+        console.error(err);
+        this.toast.error('Demote failed');
+        this.markBusy(a.id, false);
+      }
+    });
+  }
+
   resetPassword(a: AdminUserDto) { this.toast.info('Reset password coming soon'); }
 
   setFilter(f: 'all' | 'active' | 'inactive') { this.activeFilter.set(f); }
